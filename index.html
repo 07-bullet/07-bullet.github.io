@@ -6,6 +6,58 @@
 @media(prefers-reduced-motion:reduce){i{animation:none}}
 #networkCanvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
 #presence{display:flex;align-items:center;gap:9px;margin-top:16px;font-size:14px;font-weight:650;color:#ced5e1}#lamp{width:9px;height:9px;border-radius:50%;background:#828690}#dot[data-state=dnd]::after{content:"";position:absolute;inset:7px 3px;background:#191a1e;border-radius:3px}article{margin-top:14px}
+
+/* --- Eklenen Hareket & Efektler --- */
+main {
+  transform-style: preserve-3d;
+  transition: transform 0.18s ease-out, box-shadow 0.3s ease;
+  animation: floatCard 6s ease-in-out infinite;
+  will-change: transform;
+}
+main:hover {
+  box-shadow: 0 34px 95px rgba(0, 0, 0, 0.72), 0 0 32px rgba(121, 186, 255, 0.14);
+}
+@keyframes floatCard {
+  0%, 100% { translate: 0 0px; }
+  50% { translate: 0 -7px; }
+}
+article {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.25s ease, border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+}
+article::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.08), transparent);
+  transform: skewX(-22deg);
+  animation: cardShimmer 5.5s ease-in-out infinite;
+  pointer-events: none;
+}
+article:hover {
+  transform: translateY(-2px);
+  border-color: rgba(121, 186, 255, 0.35);
+  background: rgba(255, 255, 255, 0.045);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+@keyframes cardShimmer {
+  0% { left: -120%; }
+  45%, 100% { left: 160%; }
+}
+#lamp {
+  animation: lampPulse 2.4s ease-in-out infinite;
+}
+@keyframes lampPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.85); }
+}
+@media (prefers-reduced-motion: reduce) {
+  main, article::before, #lamp { animation: none !important; transition: none !important; }
+}
 </style></head>
 <body>
 <canvas id="networkCanvas"></canvas>
@@ -202,4 +254,23 @@ let audio,gain,n=0;
 function note(){let t=audio.currentTime,o=audio.createOscillator(),v=audio.createGain();o.frequency.value=[146.83,220,293.66,369.99,123.47,220,329.63,293.66,98,196,246.94,293.66,110,164.81,220,329.63][n++%16];v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.16,t+.22);v.gain.exponentialRampToValueAtTime(.0001,t+4);o.connect(v).connect(gain);o.start();o.stop(t+4)}
 $('volume').oninput=()=>{if(gain)gain.gain.value=+$('volume').value};
 $('play').onclick=async()=>{if(!audio){audio=new AudioContext();gain=audio.createGain();gain.connect(audio.destination);$('volume').oninput();await audio.resume();note();setInterval(()=>{if(audio.state==='running')note()},760)}else if(audio.state==='running')await audio.suspend();else await audio.resume();let playing=audio.state==='running';$('play').textContent=playing?'Ⅱ':'▶';$('play').setAttribute('aria-label',playing?'Fon müziğini duraklat':'Fon müziğini başlat')}
-</script></body></html>
+</script>
+<script>
+// Kart için fareyle hafif 3D eğilme (parallax tilt) efekti
+(() => {
+  const card = document.querySelector('main');
+  if (!card || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.addEventListener('pointermove', (e) => {
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+    const y = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const rx = Math.max(-1, Math.min(1, y)) * -4.5;
+    const ry = Math.max(-1, Math.min(1, x)) * 4.5;
+    card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+  });
+  document.addEventListener('pointerleave', () => {
+    card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+  });
+})();
+</script>
+</body></html>
